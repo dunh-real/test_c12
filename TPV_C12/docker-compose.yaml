@@ -1,0 +1,36 @@
+services:
+  vllm-llm:
+    image: vllm/vllm-openai:latest
+    container_name: vllm-llm-extraction
+    restart: unless-stopped
+    shm_size: 64g
+
+    runtime: nvidia
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=1
+      - HF_HOME=/root/.cache/huggingface
+    volumes:
+      - ~/.cache/huggingface:/root/.cache/huggingface
+    ports:
+      - "8101:8000"
+    command: >
+      # Qwen/Qwen3-4B-Instruct-2507
+      
+      model Qwen/Qwen3-4B
+      --dtype half
+      --max-model-len 32000
+      --gpu-memory-utilization 0.75
+      --max-num-seqs 16
+      --trust-remote-code
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              device_ids: ['1']
+              capabilities: [gpu]
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
